@@ -3,15 +3,34 @@ plugins {
 	id 'maven-publish'
 }
 
-version = project.mod_version
+// Pick the Minecraft target: ./gradlew build -Pmc=26.2 (defaults to default_mc)
+def mcTarget = project.findProperty("mc") ?: project.default_mc
+def mcPropsFile = file("versions/${mcTarget}.properties")
+if (!mcPropsFile.exists()) {
+	throw new GradleException("No versions/${mcTarget}.properties - supported: " + file("versions").list().collect { it - ".properties" }.sort().join(", "))
+}
+def mcProps = new Properties()
+mcPropsFile.withInputStream { mcProps.load(it) }
+mcProps.each { k, v -> ext.set(k, v) }
+
+version = "${project.mod_version}+${mcTarget}"
 group = project.maven_group
+
+base {
+	archivesName = "foragebites"
+}
 
 repositories {
 }
 
 loom {
 	splitEnvironmentSourceSets()
+}
 
+// Small per-version shims for APIs that changed between Minecraft releases
+sourceSets.client.java.srcDir "src/compat/${project.screen_compat}/java"
+
+loom {
 	mods {
 		"foragebites" {
 			sourceSet sourceSets.main
@@ -27,11 +46,15 @@ dependencies {
 }
 
 processResources {
-	def version = project.version
-	inputs.property "version", version
+	def props = [
+		version: project.version,
+		minecraft_dep: project.minecraft_dep,
+		loader_version: project.loader_version
+	]
+	inputs.properties props
 
 	filesMatching("fabric.mod.json") {
-		expand "version": version
+		expand props
 	}
 }
 

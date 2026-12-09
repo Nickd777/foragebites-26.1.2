@@ -79,7 +79,7 @@ public class ForageBitesClient implements ClientModInitializer {
 						return 1;
 					})))
 				.then(ClientCommands.literal("gui").executes(context -> {
-					Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(new ModGui()));
+					Minecraft.getInstance().execute(() -> ScreenCompat.open(new ModGui()));
 					return 1;
 				}))
 				.then(ClientCommands.literal("session")
