@@ -19,21 +19,12 @@ public class ForageBitesClient implements ClientModInitializer {
 
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> AgathaContestTracker.resetTracker());
 
+		ClientReceiveMessageEvents.GAME.register((message, overlay) -> onTreeGift(message));
+		// Other mods can hide the tree gift message; it still counts
+		ClientReceiveMessageEvents.GAME_CANCELED.register((message, overlay) -> onTreeGift(message));
+
 		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
-			String plainText = message.getString();
-			String lowerText = plainText.toLowerCase();
-			if (lowerText.contains("tree gift")) {
-				if (TreesPerMinute.isEnabled()) {
-					TreesPerMinute.addCut();
-				}
-
-				TreesPerMinute.addSessionCut();
-				AgathaContestTracker.addCut();
-				if (TreesPerMinute.isChatNotifyEnabled()) {
-					TreesPerMinute.triggerTreeGift();
-				}
-			}
-
+			String lowerText = message.getString().toLowerCase();
 			if (lowerText.contains("agatha") && lowerText.contains(": come see me at")) {
 				AgathaContestTracker.triggerContestEnd();
 			}
@@ -135,6 +126,23 @@ public class ForageBitesClient implements ClientModInitializer {
 		));
 
 		HudElementRegistry.addLast(ForageBites.id("overlay"), ForageBitesClient::renderHud);
+	}
+
+	private static void onTreeGift(Component message) {
+		// Only Hypixel's own header, sent once per tree: not other mods' summaries of it or players' chat
+		if (!message.getString().strip().equals("TREE GIFT")) {
+			return;
+		}
+
+		if (TreesPerMinute.isEnabled()) {
+			TreesPerMinute.addCut();
+		}
+
+		TreesPerMinute.addSessionCut();
+		AgathaContestTracker.addCut();
+		if (TreesPerMinute.isChatNotifyEnabled()) {
+			TreesPerMinute.triggerTreeGift();
+		}
 	}
 
 	private static void renderHud(GuiGraphicsExtractor drawContext, DeltaTracker tickDelta) {
