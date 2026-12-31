@@ -42,13 +42,16 @@ public class TreesPerMinute {
 	public static String getTPM() {
 		long now = System.currentTimeMillis();
 		cutTimes.removeIf(time -> now - time > 60000L);
-		if (cutTimes.isEmpty()) {
+		if (cutTimes.size() < 2) {
 			return "0.00";
 		}
 
-		double elapsedSeconds = (now - cutTimes.getFirst()) / 1000.0;
-		double effectiveSeconds = Math.max(elapsedSeconds, 10.0);
-		double tpm = cutTimes.size() / effectiveSeconds * 60.0;
+		// The first cut only starts the clock, so it isn't one of the trees cut since
+		int trees = cutTimes.size() - 1;
+		double cuttingMs = cutTimes.getLast() - cutTimes.getFirst();
+		// Time since the last cut only counts once the next one is later than your average
+		double elapsedMs = Math.max(cuttingMs, now - cutTimes.getFirst() - cuttingMs / trees);
+		double tpm = trees / Math.max(elapsedMs, 10000.0) * 60000.0;
 		return String.format("%.2f", tpm);
 	}
 
@@ -130,7 +133,7 @@ public class TreesPerMinute {
 			totalMs += System.currentTimeMillis() - sessionResumeTime;
 		}
 
-		double effectiveMs = Math.max(totalMs, 60000L);
+		double effectiveMs = Math.max(totalMs, 10000L);
 		double minutes = effectiveMs / 60000.0;
 		double avg = sessionCuts / minutes;
 		return String.format("%.1f", avg);
